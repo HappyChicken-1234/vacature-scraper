@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mijn Vacatures</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vacatures">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#ffd400">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a personal tool checked every morning
+   IDEA airport wayfinding sign + departure board: each job is a departure row
+   PICTURE the board itself: big hanging score numerals, rows you tick off
+   COLOUR signage yellow #ffd400 band, white ground, black ink, signal green for high match
+   TYPE Archivo wide 800 for title and numerals, Archivo for text
+   LAYOUT yellow band (title, counts, tabs) over one list column; same on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101112);--ink:light-dark(#111111,#f1f1ef);--mute:light-dark(#5d5f63,#a3a6ab);--line:light-dark(#e4e4e2,#2a2c2f);--sign:#ffd400;--signink:#111;--hi:light-dark(#00875a,#3fd197);--mid:light-dark(#b26b00,#f0b443);--lo:light-dark(#8a8d92,#7b7f85);--card:light-dark(#fafaf8,#17181a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+.pad{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.wrap{max-width:760px;margin:0 auto}
+header{background:var(--sign);color:var(--signink);padding-top:max(18px,env(safe-area-inset-top));padding-bottom:0}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(34px,9vw,48px);font-stretch:118%;font-weight:800;line-height:1.02;letter-spacing:-.02em;margin:0}
+.upd{font-size:14px;margin:6px 0 0}
+.stats{display:flex;gap:18px}
+.stat b{display:block;font-size:28px;font-stretch:118%;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px}
+nav{display:flex;gap:4px;margin-top:16px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:none;border:0;background:transparent;color:var(--signink);font:600 15px Archivo,sans-serif;padding:12px 14px;border-radius:10px 10px 0 0;cursor:pointer;min-height:44px}
+nav button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
+nav button small{font-weight:500;opacity:.7;margin-left:4px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding-block:14px;border-bottom:1px solid var(--line)}
+.bar label{font-size:14px;color:var(--mute);display:flex;align-items:center;gap:8px}
+select,input[type=search]{font:16px Archivo,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+input[type=search]{flex:1 1 180px}
+input[type=range]{accent-color:var(--ink);width:120px}
+#minv{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;width:2.2em}
+ul{list-style:none;margin:0;padding:0}
+li.job{display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 14px;padding:16px 0;border-bottom:1px solid var(--line)}
+.score{font-size:40px;font-stretch:118%;font-weight:800;line-height:.95;letter-spacing:-.03em;font-variant-numeric:tabular-nums;text-align:right}
+.score small{display:block;font-size:12px;font-weight:500;letter-spacing:0;color:var(--mute);margin-top:4px}
+.s-hi{color:var(--hi)}.s-mid{color:var(--mid)}.s-lo{color:var(--lo)}
+.t{font-size:18px;font-weight:700;line-height:1.25;color:var(--ink);text-decoration:none}
+.t:hover{text-decoration:underline}
+.meta{font-size:14px;color:var(--mute);margin-top:2px;display:flex;flex-wrap:wrap;gap:2px 12px}
+.new{background:var(--sign);color:#111;font-size:12px;font-weight:700;padding:1px 7px;border-radius:4px}
+.gone{text-decoration:line-through}
+.reason{margin:8px 0 0;font-size:15px;line-height:1.45}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tags span{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:1px 9px;color:var(--mute)}
+.acts{grid-column:2;display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.acts button{display:inline-flex;align-items:center;gap:6px;font:600 14px Archivo,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
+.acts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.acts svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.empty,.err{padding:40px 0;color:var(--mute);text-align:center}
+.err{color:var(--mid);text-align:left;font-size:14px;padding:12px 0}
+footer{padding-block:28px 48px;font-size:13px;color:var(--mute)}
+.acts button.icon{padding:8px 11px}
+@media(max-width:480px){li.job{grid-template-columns:48px minmax(0,1fr);gap:2px 12px}.score{font-size:32px}.stats{gap:14px}.stat b{font-size:24px}.acts{grid-column:1/-1;gap:6px}.acts button{padding:8px 10px}}
+</style>
+</head>
+<body>
+<header class="pad">
+ <div class="wrap">
+  <div class="top">
+   <div><h1>Vacatures</h1><p class="upd" id="upd">Laden…</p></div>
+   <div class="stats"><div class="stat"><b id="nNew">–</b><span>nieuw</span></div><div class="stat"><b id="nTop">–</b><span>score 7+</span></div></div>
+  </div>
+  <nav id="tabs" aria-label="Weergave">
+   <button data-v="top" aria-pressed="true">Beste matches<small id="cTop"></small></button>
+   <button data-v="new" aria-pressed="false">Nieuw<small id="cNew"></small></button>
+   <button data-v="all" aria-pressed="false">Alles<small id="cAll"></small></button>
+   <button data-v="saved" aria-pressed="false">Bewaard<small id="cSaved"></small></button>
+   <button data-v="applied" aria-pressed="false">Gesolliciteerd<small id="cApplied"></small></button>
+  </nav>
+ </div>
+</header>
+<main class="pad">
+ <div class="wrap">
+  <div class="bar">
+   <input type="search" id="q" placeholder="Zoek op functie of bedrijf" aria-label="Zoeken">
+   <label>Bron <select id="src"><option value="">Alle</option></select></label>
+   <label>Min. score <input type="range" id="min" min="0" max="10" value="5"><span id="minv">5</span></label>
+  </div>
+  <div id="errs"></div>
+  <ul id="list"></ul>
+ </div>
+</main>
+<footer class="pad"><div class="wrap">Elke ochtend automatisch bijgewerkt. Bewaard, gesolliciteerd en verborgen worden alleen op dit apparaat onthouden.</div></footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='vacatures-marks-v1';
+let marks={};
+try{marks=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){marks={}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(marks))}catch(e){}};
+const ui={view:'top',q:'',src:'',min:5};
+try{Object.assign(ui,JSON.parse(localStorage.getItem('vacatures-ui')||'{}'))}catch(e){}
+let data={jobs:[]},newDay='';
+const icons={
+ saved:'<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',
+ applied:'<svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>',
+ hidden:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'};
+const labels={saved:'Bewaar',applied:'Gesolliciteerd',hidden:'Verberg'};
+const fmtDate=d=>d?new Date(d+'T12:00:00').toLocaleDateString('nl-NL',{day:'numeric',month:'short'}):'';
+const cls=s=>s>=7?'s-hi':s>=5?'s-mid':'s-lo';
+function filtered(view){
+ const q=ui.q.trim().toLowerCase();
+ return data.jobs.filter(j=>{
+  const m=marks[j.id]||{};
+  if(view==='saved') return m.saved;
+  if(view==='applied') return m.applied;
+  if(m.hidden||m.applied) return false;
+  if(view!=='all'&&!j.active) return false;
+  if(view==='new'&&j.first_seen!==newDay) return false;
+  if(view==='top'&&(j.score??0)<7) return false;
+  return true;
+ }).filter(j=>(!ui.src||j.source===ui.src)&&(view==='saved'||view==='applied'||(j.score??0)>=ui.min)&&(!q||(j.title+' '+j.company+' '+(j.location||'')).toLowerCase().includes(q)));
+}
+function render(){
+ try{localStorage.setItem('vacatures-ui',JSON.stringify(ui))}catch(e){}
+ for(const [v,id] of [['top','cTop'],['new','cNew'],['all','cAll'],['saved','cSaved'],['applied','cApplied']]) $(id).textContent=filtered(v).length;
+ $('nNew').textContent=$('cNew').textContent;$('nTop').textContent=$('cTop').textContent;
+ document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===ui.view));
+ const rows=filtered(ui.view).sort((a,b)=>(b.score??-1)-(a.score??-1)||(b.first_seen||'').localeCompare(a.first_seen||''));
+ $('list').innerHTML=rows.length?rows.map(j=>{
+  const m=marks[j.id]||{},s=j.score??'–';
+  const meta=[esc(j.company),esc(j.location),esc([j.employment,j.hours].filter(Boolean).join(', ')),j.first_seen?'gezien '+esc(fmtDate(j.first_seen)):''].filter(Boolean).map(x=>`<span>${x}</span>`).join('');
+  return `<li class="job"><div class="score ${cls(j.score??0)}">${esc(s)}<small>/10</small></div>
+  <div><a class="t ${j.active?'':'gone'}" href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.title)}</a>
+  <div class="meta">${j.first_seen===newDay?'<span class="new">Nieuw</span>':''}${meta}${j.active?'':'<span>niet meer online</span>'}</div>
+  ${j.reason?`<p class="reason">${esc(j.reason)}</p>`:''}
+  ${(j.tags||[]).length?`<div class="tags">${j.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}</div>
+  <div class="acts">${['saved','applied','hidden'].map(k=>k==='hidden'&&!m[k]
+   ?`<button class="icon" data-id="${esc(j.id)}" data-k="${k}" aria-pressed="false" aria-label="Verberg" title="Verberg">${icons[k]}</button>`
+   :`<button data-id="${esc(j.id)}" data-k="${k}" aria-pressed="${!!m[k]}">${icons[k]}${k==='hidden'?'Terugzetten':labels[k]}</button>`).join('')}</div></li>`;
+ }).join(''):`<li class="empty">${ui.view==='new'?'Vandaag geen nieuwe vacatures boven deze score.':'Geen vacatures met deze filters.'}</li>`;
+}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){ui.view=b.dataset.v;render()}});
+$('list').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const m=marks[b.dataset.id]=marks[b.dataset.id]||{};m[b.dataset.k]=!m[b.dataset.k];save();render()});
+$('q').addEventListener('input',e=>{ui.q=e.target.value;render()});
+$('src').addEventListener('change',e=>{ui.src=e.target.value;render()});
+$('min').addEventListener('input',e=>{ui.min=+e.target.value;$('minv').textContent=ui.min;render()});
+fetch('jobs.json?'+Date.now()).then(r=>r.json()).then(d=>{
+ data=d;data.jobs=data.jobs||[];
+ newDay=data.jobs.reduce((m,j)=>j.first_seen>m?j.first_seen:m,'');
+ const upd=d.updated?new Date(d.updated):null;
+ $('upd').textContent=(upd?'Bijgewerkt '+upd.toLocaleString('nl-NL',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'')+(d.ai===false?' · trefwoordenscore':' · gescoord op je CV');
+ const srcs=[...new Set(data.jobs.map(j=>j.source))].sort();
+ $('src').insertAdjacentHTML('beforeend',srcs.map(s=>`<option>${esc(s)}</option>`).join(''));
+ $('src').value=ui.src;$('q').value=ui.q;$('min').value=ui.min;$('minv').textContent=ui.min;
+ $('errs').innerHTML=(d.errors||[]).map(e=>`<p class="err">Bron tijdelijk niet bereikbaar: ${esc(e)}</p>`).join('');
+ render();
+}).catch(()=>{$('upd').textContent='Kon jobs.json niet laden.';});
+}
+</script>
+</body>
+</html>
