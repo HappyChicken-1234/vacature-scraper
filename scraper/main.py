@@ -121,6 +121,7 @@ def main() -> None:
     print(f"\nScoren: {len(to_score)} vacature(s) ({'Claude' if match.ai_enabled() else 'trefwoorden'})")
 
     newly_scored = []
+    fatal = False
     for target, raw in to_score:
         fetcher = next((f for p, f in DETAIL_FETCHERS.items() if target["id"].startswith(p)), None)
         if fetcher and not raw.get("description") and not match.excluded_by_title(raw):
@@ -130,7 +131,14 @@ def main() -> None:
                     target["posted"] = raw["posted"]
             except Exception as e:
                 print(f"  ! Omschrijving ophalen mislukt voor {raw['title']}: {e}")
-        result = match.score_job(raw)
+        try:
+            result = match.score_job(raw)
+        except match.ClaudeUnavailable as e:
+            # Stoppen met scoren; de rest wordt bij de volgende run gescoord (scored_on ontbreekt nog).
+            print(f"\n✗ Claude niet bruikbaar, scoren gestopt: {e}")
+            errors.append(f"Claude: {e}")
+            fatal = True
+            break
         target.update(result)
         target["scored_on"] = today
         target["scored_by"] = "claude" if match.ai_enabled() and not result["reason"].startswith("Trefwoorden") else "keywords"
@@ -155,6 +163,8 @@ def main() -> None:
 
     if not args.rescore:
         notify.send([j for j in newly_scored if j.get("first_seen") == today], config.NOTIFY_MIN_SCORE)
+    if fatal:
+        raise SystemExit(1)  # run rood in GitHub Actions (en je krijgt een mail), maar data is wel opgeslagen
 
 
 if __name__ == "__main__":

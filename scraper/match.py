@@ -5,6 +5,7 @@ Zonder key: eenvoudige trefwoordenscore als noodoplossing.
 """
 import json
 import os
+import time
 from pathlib import Path
 
 from . import config
@@ -47,12 +48,21 @@ def _get_client():
     global _client
     if _client is None:
         import anthropic
-        _client = anthropic.Anthropic()
+        # .strip(): een spatie of enter die per ongeluk mee is geplakt in de GitHub-secret
+        # maakt de HTTP-header ongeldig (de SDK meldt dat als "Connection error").
+        _client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"].strip())
     return _client
 
 
 def ai_enabled() -> bool:
-    return bool(os.environ.get("ANTHROPIC_API_KEY"))
+    return bool(os.environ.get("ANTHROPIC_API_KEY", "").strip())
+
+
+class ClaudeUnavailable(Exception):
+    """Claude is niet bruikbaar (verkeerde key, geen tegoed, geen verbinding): stop met scoren."""
+
+
+_connection_failures = 0
 
 
 PILOT_WORDS = ("piloot", "pilot", "first officer")
@@ -83,21 +93,35 @@ def score_job(job: dict) -> dict:
     ]))
 
     import anthropic
+    global _connection_failures
+    request = dict(
+        model=config.CLAUDE_MODEL,
+        max_tokens=4000,  # ruimte voor (korte) thinking + het JSON-antwoord
+        system=SYSTEM,
+        messages=[{"role": "user", "content": job_text}],
+        output_config={"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}},
+    )
     try:
-        response = _get_client().messages.create(
-            model=config.CLAUDE_MODEL,
-            max_tokens=4000,  # ruimte voor (korte) thinking + het JSON-antwoord
-            system=SYSTEM,
-            messages=[{"role": "user", "content": job_text}],
-            output_config={"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}},
-        )
-    except (anthropic.AuthenticationError, anthropic.PermissionDeniedError, anthropic.RateLimitError):
-        raise  # verkeerde key / geen tegoed: liever duidelijk falen dan stil terugvallen
+        try:
+            response = _get_client().messages.create(**request)
+        except anthropic.RateLimitError:
+            time.sleep(60)  # nieuwe accounts hebben lage limieten: even wachten en nog één keer proberen
+            response = _get_client().messages.create(**request)
+        _connection_failures = 0
+    except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as e:
+        raise ClaudeUnavailable(f"API-key geweigerd ({e.status_code}): controleer de secret ANTHROPIC_API_KEY") from e
+    except anthropic.RateLimitError as e:
+        raise ClaudeUnavailable("rate limit / tegoed op: probeer het later of voeg tegoed toe") from e
     except anthropic.APIStatusError as e:
+        if e.status_code == 400 and "credit" in str(e.message).lower():
+            raise ClaudeUnavailable("tegoed op: voeg tegoed toe op console.anthropic.com") from e
         print(f"  ! Claude-fout bij '{job['title']}': {e.status_code} {e.message}")
         return keyword_score(job)
     except anthropic.APIConnectionError as e:
-        print(f"  ! Geen verbinding met Claude: {e}")
+        _connection_failures += 1
+        print(f"  ! Geen verbinding met Claude: {e} ({e.__cause__!r})")
+        if _connection_failures >= 5:
+            raise ClaudeUnavailable(f"5x geen verbinding met Claude: {e.__cause__!r}") from e
         return keyword_score(job)
 
     if response.stop_reason in ("refusal", "max_tokens"):

@@ -37,6 +37,7 @@ jobs:
           python -m scraper.main
 
       - name: Resultaat opslaan
+        if: success() || failure()   # ook opslaan als het scoren halverwege stopte
         run: |
           git config user.name "vacature-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
