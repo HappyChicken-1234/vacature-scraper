@@ -33,7 +33,7 @@ zoals "Power BI", "Reliability", "Junior", "Stage", "Senior"."""
 SCHEMA = {
     "type": "object",
     "properties": {
-        "score": {"type": "integer", "minimum": 0, "maximum": 10},
+        "score": {"type": "integer", "description": "0 t/m 10"},  # min/max niet toegestaan in structured outputs
         "reden": {"type": "string"},
         "tags": {"type": "array", "items": {"type": "string"}},
     },
@@ -116,6 +116,9 @@ def score_job(job: dict) -> dict:
         if e.status_code == 400 and "credit" in str(e.message).lower():
             raise ClaudeUnavailable("tegoed op: voeg tegoed toe op console.anthropic.com") from e
         print(f"  ! Claude-fout bij '{job['title']}': {e.status_code} {e.message}")
+        _connection_failures += 1  # telt ook als "fout op rij": dezelfde fout bij elke vacature = stoppen
+        if _connection_failures >= 5:
+            raise ClaudeUnavailable(f"5x achter elkaar een fout van de API: {e.status_code} {e.message}") from e
         return keyword_score(job)
     except anthropic.APIConnectionError as e:
         _connection_failures += 1
@@ -131,7 +134,8 @@ def score_job(job: dict) -> dict:
         data = json.loads(text)
     except json.JSONDecodeError:
         return keyword_score(job)
-    return {"score": int(data["score"]), "reason": data["reden"], "tags": data.get("tags", [])[:3]}
+    score = max(0, min(10, int(data["score"])))
+    return {"score": score, "reason": data["reden"], "tags": data.get("tags", [])[:3]}
 
 
 POSITIVE = {
